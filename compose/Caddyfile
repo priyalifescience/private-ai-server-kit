@@ -1,0 +1,15 @@
+# The only open door. Replace ai.internal.example with the internal name your IT team gives the server.
+# "tls internal" makes Caddy issue its own certificate from a local authority; install that root
+# certificate on staff laptops (or use a certificate from your company's own CA instead).
+
+ai.internal.example {
+	tls internal
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+	reverse_proxy open-webui:8080
+}

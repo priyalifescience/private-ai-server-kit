@@ -1,0 +1,61 @@
+# Private AI server: Caddy (HTTPS) + Open WebUI + Ollama
+# Example only. Pin every image (see .env.example and docs/SECURITY.md) and test before use.
+# Only Caddy publishes a port. Open WebUI and Ollama sit on "ai_internal", a Docker network
+# with internal: true, which has no route to the outside world.
+
+name: private-ai
+
+services:
+  caddy:
+    image: ${CADDY_IMAGE:?set CADDY_IMAGE in .env}
+    restart: unless-stopped
+    ports:
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    networks:
+      - edge
+      - ai_internal
+    depends_on:
+      - open-webui
+
+  open-webui:
+    image: ${OPEN_WEBUI_IMAGE:?set OPEN_WEBUI_IMAGE in .env}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://ollama:11434}
+    volumes:
+      - open_webui_data:/app/backend/data      # database, uploads, document index, audit log
+    networks:
+      - ai_internal                            # no published ports, no internet
+    depends_on:
+      - ollama
+
+  ollama:
+    image: ${OLLAMA_IMAGE:?set OLLAMA_IMAGE in .env}
+    restart: unless-stopped
+    volumes:
+      - ollama_models:/root/.ollama            # models copied in by the admin (see verify_model.sh)
+    networks:
+      - ai_internal
+    # NVIDIA GPU on Linux (needs the NVIDIA Container Toolkit). Remove this block on CPU-only
+    # machines. On a Mac, do not run Ollama in Docker: run it natively and set OLLAMA_BASE_URL.
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+networks:
+  edge: {}
+  ai_internal:
+    internal: true
+
+volumes:
+  caddy_data: {}
+  open_webui_data: {}
+  ollama_models: {}

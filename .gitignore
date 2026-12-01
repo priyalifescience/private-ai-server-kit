@@ -1,0 +1,9 @@
+# Secrets and local data never go into git
+.env
+*.env
+!.env.example
+egress_evidence_*.txt
+*.tar.gz
+*.sha256
+models/
+caddy_data/
